@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Renessanssin muistikirja</title>
+<meta name="description" content="Suomenkielinen 3D-kävelypeli renessanssin Euroopasta: Mainz, Firenze, Venetsia, Rooma ja Wittenberg kultaisessa iltavalossa. Pelaaja kävelee ensimmäisessä persoonassa, tutkii teoksia ja keksintöjä, puhuu Gutenbergille, Leonardolle ja Lutherille ja pelaa viisi minipeliä. Alussa näkyy Ville-open pelistudion alkukuva. Opetuspeli, virtuaalimuseo, historia, taide, kirjapaino, aneet. Renaissance 3D walkthrough game.">
+<link rel="preload" as="image" href="assets/splash_vaaka.jpg" media="(orientation:landscape)">
+<link rel="preload" as="image" href="assets/splash_pysty.jpg" media="(orientation:portrait)">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700&family=IM+Fell+DW+Pica&display=swap">
+<style>
+/* Viininpunainen kirjansidos, vaalea teksti, kullattu selkä ja espanjanvihreä toiminto */
+:root{--wine:#35101c;--deep:#220811;--ink:#fbf1ec;--soft:#e2c3bd;--gold:#f2cb85;--act:#1c7f70;--line:#6d3341;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}
+body{margin:0;background:var(--deep);color:var(--ink);font:17px/1.5 "Alegreya Sans",Candara,sans-serif;overflow:hidden;overscroll-behavior:none}
+h1,h2,h3,h4{font-family:"IM Fell DW Pica",Georgia,serif;font-weight:400;line-height:1.08;margin:0;text-wrap:balance}p{margin:0 0 .8em}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;min-height:44px}button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}button:disabled{cursor:default}[hidden]{display:none!important}
+.main{background:var(--act);color:#fff;padding:10px 24px;border-radius:4px;font-weight:700;font-size:18px}.main:hover{background:#239683}.small{font-size:14px;color:var(--soft)}.small a{color:var(--gold)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#gl{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;display:block}#gl:active{cursor:grabbing}
+</style>
+</head>
+<body>
+<style>
+/* Studion alkukuva: näkyy joka käynnistyksellä, peli latautuu sen takana. Vaaka- ja pystykuva ladataan näytön suunnan mukaan. */
+html.intro,html.intro body{background:#0c1220}
+#splash{position:fixed;inset:0;z-index:60;background:#0c1220;overflow:hidden;cursor:pointer;transition:opacity .6s ease}
+#splash.out{opacity:0;pointer-events:none}
+#splash div{position:absolute;left:50%;top:50%;aspect-ratio:16/9;width:max(100vw,177.78vh);transform:translate(-50%,-50%);opacity:0;transition:opacity .6s ease}
+#splash.in div{opacity:1}
+#splash picture,#splash img{display:block;width:100%;height:100%}
+#splash.in img{animation:drift 3s ease-out both}
+#splash i{position:absolute;left:50%;top:44%;width:44%;aspect-ratio:1;transform:translate(-50%,-50%);background:radial-gradient(closest-side,#5fe6ff40,#e9b8482e 45%,#0000);opacity:0}
+#splash.in i{animation:hehku 1.5s ease-in-out infinite alternate}
+@keyframes hehku{from{opacity:.1}to{opacity:1}}
+@keyframes drift{from{transform:scale(1)}to{transform:scale(1.025)}}
+@media(orientation:portrait){#splash div{aspect-ratio:9/16;width:max(100vw,56.25vh)}#splash i{top:42.6%;width:92%;background:radial-gradient(closest-side,#ffb08a4d,#ff7a4a2b 50%,#0000)}}
+/* Erittäin leveä tai kapea ikkuna: koko kuva näkyviin, reunat häivytetään taustaan */
+@media(min-aspect-ratio:12/5){#splash div{width:177.78vh;-webkit-mask:linear-gradient(90deg,#0000,#000 14%,#000 86%,#0000);mask:linear-gradient(90deg,#0000,#000 14%,#000 86%,#0000)}}
+@media(max-aspect-ratio:2/5){#splash div{width:100vw;-webkit-mask:linear-gradient(#0000,#000 12%,#000 88%,#0000);mask:linear-gradient(#0000,#000 12%,#000 88%,#0000)}}
+</style>
+<div id="splash"><div><picture><source media="(orientation:portrait)" srcset="assets/splash_pysty.jpg"><img src="assets/splash_vaaka.jpg" alt="Ville-open pelistudio"></picture><i></i></div></div>
+<script>
+{ // 0,6 s esiin, noin 1,6 s hehkua, 0,6 s häivytys. Napautus tai näppäin ohittaa.
+  const el = document.getElementById('splash'), img = el.querySelector('img'), root = document.documentElement; let ended = false, begun = false;
+  root.classList.add('intro');
+  const key = e => { if (/^(Tab|Shift|Control|Alt|Meta)/.test(e.key)) return; e.preventDefault(); e.stopPropagation(); end(); };
+  const end = () => { if (ended) return; ended = true; el.classList.add('out'); root.classList.remove('intro'); removeEventListener('keydown', key, true); setTimeout(() => el.remove(), 650); };
+  const begin = () => { if (begun) return; begun = true; el.classList.add('in'); setTimeout(end, 2200); };
+  addEventListener('keydown', key, true); el.addEventListener('click', end); img.addEventListener('error', end);
+  if (img.complete && img.naturalWidth) requestAnimationFrame(begin); else img.addEventListener('load', begin);
+  setTimeout(() => begun || end(), 4000); // hidas yhteys: ei jäädä odottamaan kuvaa
+}
+</script>
+<canvas id="gl" aria-label="Kolmiulotteinen kaupunkinäkymä"></canvas>
+<style>
+#start,#load{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;justify-content:flex-end;padding:clamp(20px,5vw,72px);background:linear-gradient(to top,#22081fe8 0,#35101ca8 32%,#35101c00 66%),url(assets/poster.jpg) center 40%/cover #35101c}
+#start h1,#load h1{font-size:clamp(42px,8vw,92px);line-height:.95;max-width:11ch;text-shadow:0 2px 30px #22081190}
+#start>p,#load>p{font-size:19px;max-width:52ch;margin:16px 0 22px;text-shadow:0 1px 10px #000a}
+.acts{display:flex;flex-wrap:wrap;gap:12px}.ghost{border:1px solid #fbf1ec99;border-radius:4px;padding:10px 18px;background:#35101c99}.ghost:hover{background:#35101c}
+.prog{height:5px;background:#fbf1ec33;max-width:420px}.prog i{display:block;height:100%;width:0;background:var(--gold)}
+</style>
+<div id="load"><h1>Renessanssin muistikirja</h1><p role="status">Avataan kirjaa</p><div class="prog"><i></i></div></div>
+<div id="start" hidden><h1>Renessanssin muistikirja</h1><p>Viisi kaupunkia, yksi ilta-aurinko. Kävele taiteilijoiden, keksijöiden ja epäilijöiden keskellä vuosina 1455–1517 ja kirjaa muistiin, miten Eurooppa oppi näkemään uudella tavalla.</p><div class="acts"><button class="main" id="go">Aloita matka</button><button class="ghost" id="pick">Valitse kaupunki</button><button class="ghost" id="new" hidden>Aloita alusta</button></div></div>
+<style>
+#hud{position:fixed;inset:0;pointer-events:none;z-index:10}#hud button{pointer-events:auto}
+#goals{position:absolute;left:16px;top:16px;width:270px;background:#35101ce6;border-radius:4px;overflow:hidden}
+#toggle{display:flex;width:100%;align-items:center;justify-content:space-between;gap:10px;padding:8px 14px;text-align:left}#toggle h2{font-size:23px}#toggle span{color:var(--gold);font-weight:700}
+#list{list-style:none;margin:0;padding:0 6px 8px;max-height:calc(100vh - 230px);overflow:auto}#goals.shut #list{display:none}
+#list button{width:100%;text-align:left;padding:7px 8px 7px 30px;min-height:40px;border-radius:3px;position:relative;line-height:1.2}#list button:hover:not(:disabled){background:#571c2c}
+#list button::before{content:"";position:absolute;left:9px;top:50%;width:9px;height:9px;transform:translateY(-50%) rotate(45deg);border:1.5px solid var(--gold)}#list .done{color:var(--soft)}#list .done::before{background:var(--gold)}
+#list .quest{margin-top:6px;border-top:1px solid var(--line);border-radius:0;font-weight:700}#list .quest:disabled{color:var(--soft);font-weight:500}#list small{display:block;font-size:13px;font-weight:400}#list .next{background:var(--act);font-weight:700;margin-top:6px}#list .next:hover{background:#239683}
+#tools{position:absolute;right:16px;top:16px;display:flex;gap:6px;align-items:center}#tools button,#tools div{background:#35101ce6;border-radius:4px;padding:6px 14px;min-height:44px;display:flex;align-items:center;gap:8px}#tools button:hover{background:#571c2c}
+#tools div::before{content:"";width:16px;height:16px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffe9b0,#d89a2c 60%,#8f5a12)}
+#prompt{position:fixed;left:50%;bottom:clamp(24px,7vh,70px);transform:translateX(-50%);z-index:11;background:#35101cee;border-radius:4px;padding:10px 20px;font-size:19px;font-weight:700;display:flex;gap:12px;align-items:center;max-width:90vw}#prompt:hover{background:#571c2c}#prompt kbd{font:700 15px "Alegreya Sans",sans-serif;border:1.5px solid var(--gold);color:var(--gold);border-radius:3px;padding:1px 8px}@media(pointer:coarse){#prompt kbd{display:none}}
+#toast{position:fixed;left:50%;top:22px;transform:translate(-50%,-90px);z-index:25;background:var(--ink);color:var(--deep);border-radius:4px;padding:9px 18px;font-weight:700;transition:transform .35s;max-width:min(88vw,420px);text-align:center}#toast.on{transform:translate(-50%,0)}
+body.reading #goals{display:none}
+@media(max-width:760px){#goals{top:68px;width:min(270px,calc(100vw - 32px))}#tools{left:16px;right:16px}#tools button{padding:6px 11px}#tools div{margin-left:auto}#list{max-height:44vh}}
+</style>
+<div id="hud" hidden>
+<nav id="goals"><button id="toggle" aria-expanded="true"><h2 id="place"></h2><span id="prog"></span></button><ul id="list"></ul></nav>
+<div id="tools"><button id="bBook">Muistikirja</button><button id="bMap">Matka</button><button id="bSet">Asetukset</button><div title="Floriinit" id="purse">0</div></div>
+</div>
+<button id="prompt" hidden><kbd>E</kbd><span></span></button><div id="toast" role="status"></div>
+<style>
+#card{position:fixed;right:16px;top:76px;bottom:16px;width:min(420px,calc(100vw - 32px));height:fit-content;max-height:calc(100% - 92px);z-index:20;background:#35101cf5;border-radius:4px;display:flex;flex-direction:column}
+#card .in{overflow:auto;padding:24px 24px 4px}#card h2{font-size:34px}.sub{color:var(--gold);margin:6px 0 14px}#card .main{margin:12px 24px 22px}.fact{background:#571c2c;margin-inline:-24px;padding:12px 24px}
+#card.talk .in>p:nth-of-type(2){font-family:"IM Fell DW Pica",Georgia,serif;font-size:20px;line-height:1.35}
+.ask{display:block;width:100%;text-align:left;border:1px solid var(--line);border-radius:4px;padding:8px 14px;margin-bottom:8px;line-height:1.25}.ask:hover:not(:disabled){background:#571c2c}.ask:disabled{opacity:.6}.ask.did{color:var(--soft)}.ask.sel{background:#571c2c;color:var(--ink);border-color:var(--gold)}.reply:not(:empty){font-family:"IM Fell DW Pica",Georgia,serif;font-size:19px;line-height:1.38;padding:8px 0 14px}
+.zoom{display:block;padding:0;width:100%;margin-bottom:14px;cursor:zoom-in}.zoom img{display:block;width:100%;max-height:230px;object-fit:cover;object-position:50% 25%;border-radius:3px}
+.flow{display:flex;gap:4px;margin-bottom:12px}.flow div{flex:0 0 calc(var(--w) - 2px);background:var(--act);padding:10px 12px;line-height:1.25;font-size:16px}.flow div+div{background:#a8432f}.flow b{display:block;font:30px "IM Fell DW Pica",Georgia,serif}.keys{color:var(--gold)}
+#zoom{position:fixed;inset:0;z-index:40;background:#160409f2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;cursor:zoom-out}#zoom img{max-width:100%;max-height:calc(100% - 60px);object-fit:contain}#zoom p{margin:0;text-align:center}
+.sheet{position:fixed;inset:0;z-index:22;background:#35101cfa;overflow:auto;padding:clamp(16px,4vw,48px)}.sheet>header{display:flex;justify-content:space-between;align-items:center;gap:16px;max-width:1200px;margin:0 auto 20px}.sheet h2{font-size:clamp(32px,5vw,50px)}.sheet>.in{max-width:1200px;margin:auto}.x{border:1px solid var(--line);border-radius:4px;padding:6px 18px}.x:hover{background:#571c2c}
+#book h3{font-size:30px;color:var(--gold);margin:28px 0 12px}.pages{columns:300px;column-gap:20px}#book article{break-inside:avoid;background:#4a1726;border-radius:4px;padding:16px;margin-bottom:20px}#book article img{display:block;width:calc(100% + 32px);max-width:none;margin:-16px -16px 14px;border-radius:4px 4px 0 0}#book h4{font-size:23px}#book small{color:var(--soft);font-size:15px;display:block;margin-bottom:8px}.empty{color:var(--soft)}
+.stop{display:flex;width:100%;align-items:center;gap:clamp(14px,3vw,34px);text-align:left;padding:16px 8px;border-bottom:1px solid var(--line)}.stop:hover{background:#571c2c}.stop b{font:clamp(30px,5vw,52px)/1 "IM Fell DW Pica",Georgia,serif;color:var(--gold);width:2.2em}.stop strong{display:block;font:clamp(24px,4vw,34px)/1.1 "IM Fell DW Pica",Georgia,serif}.stop span{flex:1}.stop em{font-style:normal;font-weight:700}.stop.here{background:#4a1726}
+.opts{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 26px}.opts button{border:1px solid var(--line);border-radius:4px;padding:8px 18px}.opts button:hover{background:#571c2c}.opts [aria-pressed=true]{background:var(--act);border-color:var(--act)}
+@media(max-width:760px){#card{left:0;right:0;top:auto;bottom:0;width:100%;max-height:56%;border-radius:8px 8px 0 0}#card .in{padding:18px 18px 0}#card h2{font-size:28px}#card .main{margin:10px 18px 16px}.fact{margin-inline:-18px;padding-inline:18px}.zoom img{max-height:130px}}
+</style>
+<aside id="card" hidden></aside>
+<div class="sheet" id="book" hidden><header><h2>Muistikirja</h2><button class="x">Sulje</button></header><div class="in"></div></div>
+<div class="sheet" id="travel" hidden><header><h2>Minne matkustat?</h2><button class="x">Sulje</button></header><div class="in"></div></div>
+<div class="sheet" id="set" hidden><header><h2>Asetukset</h2><button class="x">Sulje</button></header><div class="in"><h3>Ääni</h3><div class="opts"><button id="snd">Ääni</button></div><h3>Kuvan laatu</h3><div class="opts"><button data-q="0">Kevyt</button><button data-q="1">Kaunis</button><button data-q="2">Paras (vaatii tehokkaan näytönohjaimen)</button></div><h3>Ohjaus</h3><p>W A S D tai nuolet: liiku. Vaihto: juokse. Hiiren tai sormen veto: katsele. E: tutki lähin kohde. B: muistikirja. M: matka. Esc: sulje.</p><p>Kohdetta voi myös napsauttaa listalta, jolloin sinut viedään suoraan sen luo.</p></div></div>
+<div id="zoom" hidden></div>
+<style>
+#game{position:fixed;inset:0;z-index:24;background:#220811b8;display:grid;place-items:center;padding:16px;overflow:auto}.game{width:min(880px,100%);background:#35101c;border-radius:6px;padding:clamp(18px,4vw,36px)}.game h2{font-size:clamp(30px,5vw,44px);margin-bottom:10px}.lead{font-size:18px;max-width:66ch;min-height:3em}.hint{color:var(--soft);margin:14px 0 0;min-height:1.5em}
+.stick{display:flex;gap:4px;background:#8a6240;padding:10px;border-radius:4px;margin-bottom:16px;overflow:hidden}.stick span{flex:1;height:clamp(40px,8vw,64px);background:#5c3e26;display:grid;place-items:center}.stick .gap{margin-left:12px}.stick .on,.type{background:linear-gradient(160deg,#e9e4dc,#9d978f 70%,#6e6861);color:#1d1715}.stick em,.type em{font:normal clamp(20px,4.6vw,40px)/1 "IM Fell DW Pica",Georgia,serif;transform:scaleX(-1);display:block}
+.case{display:grid;grid-template-columns:repeat(auto-fill,minmax(54px,1fr));gap:8px;background:#6a4629;padding:12px;border-radius:4px}.type{height:64px;border-radius:3px;box-shadow:0 4px 0 #3c342e}.type:hover{filter:brightness(1.12)}.type:disabled{opacity:.12}.type.no{animation:no .3s}@keyframes no{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.bar{position:relative;height:46px;background:#571c2c;border-radius:4px;margin:18px 0 20px}.bar i{position:absolute;inset-block:0;background:var(--gold)}.bar b{position:absolute;inset-block:-8px;width:6px;margin-left:-3px;background:#fff;border-radius:3px}
+.print{width:190px;margin:auto;background:#f3e6cc;color:#1b1310;font:42px/1.1 "IM Fell DW Pica",Georgia,serif;text-align:center;padding:44px 10px;box-shadow:0 10px 30px #0008}.print.q0{color:#1b131055}.print.q1{color:#1b1310aa;text-shadow:3px 2px 0 #1b131040}.print+.hint{text-align:center}
+.game canvas{width:min(100%,calc((100vh - 270px)*2.2));display:block;cursor:crosshair;border-radius:4px}
+.map{position:relative;height:clamp(340px,56vh,520px);background:#4a1726;border-radius:4px}.map svg{position:absolute;inset:0;width:100%;height:100%}.map path{stroke:var(--line);stroke-width:1.5;vector-effect:non-scaling-stroke;fill:none}.map path.on{stroke:var(--gold);stroke-width:3}.town{position:absolute;transform:translate(-50%,-50%);width:44px;height:44px;padding:0;display:grid;place-items:center}.town i{width:13px;height:13px;border-radius:50%;background:var(--line)}.town span{position:absolute;top:31px;font-size:14px;color:var(--soft);white-space:nowrap}.town.r span{top:11px;left:36px}.town.l span{top:11px;right:36px}.town.t span{top:-8px}.town.hot i{background:#ff7a4a;width:24px;height:24px;animation:pu .8s infinite alternate}.town.hot span,.town.done span{color:var(--ink)}.town.done i{background:var(--gold)}@keyframes pu{to{box-shadow:0 0 0 9px #ff7a4a44}}
+.ans{display:block;width:100%;text-align:left;border:1px solid var(--line);border-radius:4px;padding:12px 18px;margin-bottom:10px;font-size:18px}.ans:hover:not(:disabled){background:#571c2c}.ans.ok{background:var(--act);border-color:var(--act)}.ans.bad{background:#a8432f}.why{margin:16px 0}
+#ride{position:fixed;left:16px;right:16px;top:16px;z-index:12;display:flex;gap:16px;align-items:center;justify-content:space-between;pointer-events:none}#ride p{margin:0;background:#35101ce6;padding:10px 16px;border-radius:4px;max-width:46ch}#ride b{font:38px/1 "IM Fell DW Pica",Georgia,serif;margin-left:auto;text-shadow:0 2px 12px #000}#ride button{pointer-events:auto;background:#35101ce6;border-radius:4px;padding:8px 18px}
+#touch{position:fixed;left:22px;bottom:26px;z-index:12}#joy{width:124px;height:124px;border-radius:50%;background:#35101c88;border:1.5px solid #fbf1ec66;display:grid;place-items:center;touch-action:none}#joy i{width:52px;height:52px;border-radius:50%;background:#fbf1eccc}
+#veil,#fade{position:fixed;inset:0;opacity:0;pointer-events:none;transition:opacity .35s}#veil{z-index:35;background:var(--wine);display:grid;place-items:center;text-align:center}#veil.on,#fade.on{opacity:1}#veil.on{pointer-events:auto}#veil b{font:clamp(70px,18vw,200px)/.8 "IM Fell DW Pica",Georgia,serif;color:var(--gold);font-weight:400}#veil h2{font-size:clamp(40px,8vw,84px);margin:18px 0 8px}#veil p{font-size:20px;color:var(--soft)}#fade{z-index:9;background:#160409}
+@media(max-width:760px){#prompt{bottom:auto;top:auto;bottom:170px}}
+</style>
+<div id="game" hidden></div>
+<div id="ride" hidden><p></p><b></b><button>Lopeta</button></div>
+<div id="touch" hidden><div id="joy" aria-label="Liikkumisohjain"><i></i></div></div>
+<div id="fade"></div><div id="veil" aria-live="polite"></div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
